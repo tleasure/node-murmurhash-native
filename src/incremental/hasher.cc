@@ -5,6 +5,16 @@
 #include "hasher_impl.h"
 #include "asyncupdate.h"
 
+// V8 removed v8::AccessControl/v8::DEFAULT starting with V8 14.2; nan.h mirrors that exact
+// threshold to switch Nan::SetAccessor's settings parameter over to its own Nan::AccessControl.
+#if defined(V8_MAJOR_VERSION) && (V8_MAJOR_VERSION > 14 \
+            || (V8_MAJOR_VERSION == 14 && defined(V8_MINOR_VERSION) \
+            && V8_MINOR_VERSION >= 2))
+#  define MURMURHASH_ACCESSOR_DEFAULT Nan::DEFAULT
+#else
+#  define MURMURHASH_ACCESSOR_DEFAULT v8::DEFAULT
+#endif
+
 namespace MurmurHash {
   using v8::Object;
   using v8::Int32;
@@ -606,13 +616,13 @@ namespace MurmurHash {
     i_t->SetInternalFieldCount(1);
 
     Nan::SetAccessor( i_t, Nan::New<String>("isBusy").ToLocalChecked(),
-                          GetIsBusy, NULL, Local<Value>(), v8::DEFAULT,
+                          GetIsBusy, NULL, Local<Value>(), MURMURHASH_ACCESSOR_DEFAULT,
                           static_cast<PropertyAttribute>(DontEnum | DontDelete));
     Nan::SetAccessor( i_t, Nan::New<String>("total").ToLocalChecked(),
-                          GetTotal, NULL, Local<Value>(), v8::DEFAULT,
+                          GetTotal, NULL, Local<Value>(), MURMURHASH_ACCESSOR_DEFAULT,
                           static_cast<PropertyAttribute>(DontDelete));
     Nan::SetAccessor( i_t, Nan::New<String>("endianness").ToLocalChecked(),
-                          GetEndianness, SetEndianness, Local<Value>(), v8::DEFAULT,
+                          GetEndianness, SetEndianness, Local<Value>(), MURMURHASH_ACCESSOR_DEFAULT,
                           static_cast<PropertyAttribute>(DontDelete));
    
     Nan::SetTemplate(tpl, Nan::New<String>("SERIAL_BYTE_LENGTH").ToLocalChecked(),
